@@ -65,7 +65,12 @@ api:
                   service_uuid: "49535343-FE7D-4AE5-8FA9-9FAFD205E455"
                   characteristic_uuid: "49535343-8841-43F4-A8D4-ECBE34729BB3"
                   value: !lambda |-
-                    return std::vector<uint8_t>{0xAA, 0x02, 0x01, static_cast<uint8_t>(power ? 0x01 : 0x00), 0xBB};
+                    // Power frames use a checksum byte, not the color-frame 0xBB tail.
+                    return std::vector<uint8_t>{
+                      0xAA, 0x02, 0x01,
+                      static_cast<uint8_t>(power ? 0x01 : 0x00),
+                      static_cast<uint8_t>(power ? 0xAE : 0xAD)
+                    };
               - delay: 50ms
         - delay: 500ms
         - ble_client.disconnect: c9_lights
@@ -85,7 +90,7 @@ api:
                   id: c9_lights
                   service_uuid: "49535343-FE7D-4AE5-8FA9-9FAFD205E455"
                   characteristic_uuid: "49535343-8841-43F4-A8D4-ECBE34729BB3"
-                  value: [0xAA, 0x02, 0x01, 0x01, 0xBB]
+                  value: [0xAA, 0x02, 0x01, 0x01, 0xAE]
               - delay: 50ms
         - ble_client.ble_write:
             id: c9_lights
