@@ -112,10 +112,12 @@ template:
           - action: esphome.esp32_bluetooth_proxy_2df374_set_light_color
             data:
               hue: "{{ h | round(0) | int }}"
-              saturation: "{{ ((s | float(0)) * 10) | round(0) | int }}"
+              saturation: >-
+                {% set requested = (s | float(0)) * 10 %}
+                {{ 0 if requested < 30 else requested | round(0) | int }}
               brightness: >-
-                {% set current = state_attr('light.christmas_light', 'brightness') | default(255, true) | int %}
-                {% set requested = brightness | default(current, true) | int %}
+                {% set fallback = state_attr('light.christmas_light', 'brightness') | int(255) if is_state('light.christmas_light', 'on') else 255 %}
+                {% set requested = brightness | default(fallback) | int %}
                 {{ (([0, [requested, 255] | min] | max) * 1000 / 255) | round(0) | int }}
         set_rgb:
           - action: esphome.esp32_bluetooth_proxy_2df374_set_light_color
@@ -145,11 +147,12 @@ template:
                 {% if maximum == 0 %}
                   0
                 {% else %}
-                  {{ (((maximum - minimum) / maximum) * 1000) | round(0) | int }}
+                  {% set requested = ((maximum - minimum) / maximum) * 1000 %}
+                  {{ 0 if requested < 30 else requested | round(0) | int }}
                 {% endif %}
               brightness: >-
-                {% set current = state_attr('light.christmas_light', 'brightness') | default(255, true) | int %}
-                {% set requested = brightness | default(current, true) | int %}
+                {% set fallback = state_attr('light.christmas_light', 'brightness') | int(255) if is_state('light.christmas_light', 'on') else 255 %}
+                {% set requested = brightness | default(fallback) | int %}
                 {{ (([0, [requested, 255] | min] | max) * 1000 / 255) | round(0) | int }}
         set_level:
           - variables:
