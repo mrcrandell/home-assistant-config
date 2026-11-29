@@ -36,6 +36,8 @@ input_number:
     icon: mdi:thermostat
     mode: slider
 
+
+
 input_select:
   house_theme:
     name: House Theme

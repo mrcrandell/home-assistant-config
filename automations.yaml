@@ -296,6 +296,7 @@
         entity_id: input_boolean.dining_room_set_temperature_initialized
   mode: single
 
+
 - id: doorbell_physical_ring_trigger
   alias: "Doorbell - Physical Ring Trigger"
   description: "Fires action when UniFi Doorbell Lite button is pressed"
