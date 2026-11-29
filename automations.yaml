@@ -175,7 +175,7 @@
 
 - id: dining_room_heat_temperature_when_everyone_away
   alias: "HVAC: Adjust Dining Room Heat When Everyone Is Away"
-  description: "Lowers the set temperature by 3 degrees while everyone is away and raises it by 3 when someone returns."
+  description: "Lowers the Nest setpoint 3°F below Set Temperature while everyone is away, then restores Set Temperature when someone returns."
   triggers:
     - trigger: state
       entity_id: input_boolean.is_everyone_away
@@ -195,24 +195,105 @@
             - condition: state
               entity_id: climate.dining_room
               state: heat
+            - condition: state
+              entity_id: input_boolean.dining_room_set_temperature_initialized
+              state: "on"
           sequence:
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.dining_room_away_temperature_adjustment
             - action: climate.set_temperature
               target:
                 entity_id: climate.dining_room
               data:
-                temperature: "{{ state_attr('climate.dining_room', 'temperature') | float - 3 }}"
+                temperature: "{{ states('input_number.dining_room_set_temperature') | float - 3 }}"
+            - wait_template: >-
+                {{ state_attr('climate.dining_room', 'temperature') | float(-999)
+                   == states('input_number.dining_room_set_temperature') | float - 3 }}
+              timeout: "00:00:30"
+              continue_on_timeout: true
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.dining_room_away_temperature_adjustment
         - conditions:
             - condition: trigger
               id: someone_home
             - condition: state
               entity_id: climate.dining_room
               state: heat
+            - condition: state
+              entity_id: input_boolean.dining_room_set_temperature_initialized
+              state: "on"
           sequence:
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.dining_room_away_temperature_adjustment
             - action: climate.set_temperature
               target:
                 entity_id: climate.dining_room
               data:
-                temperature: "{{ state_attr('climate.dining_room', 'temperature') | float + 3 }}"
+                temperature: "{{ states('input_number.dining_room_set_temperature') | float }}"
+            - wait_template: >-
+                {{ state_attr('climate.dining_room', 'temperature') | float(-999)
+                   == states('input_number.dining_room_set_temperature') | float }}
+              timeout: "00:00:30"
+              continue_on_timeout: true
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.dining_room_away_temperature_adjustment
+  mode: restart
+
+- id: dining_room_capture_set_temperature
+  alias: "HVAC: Remember Dining Room Set Temperature"
+  description: "Keeps Set Temperature matched to manual Nest setpoint changes, including changes made while everyone is away."
+  triggers:
+    - trigger: state
+      entity_id: climate.dining_room
+      attribute: temperature
+  conditions:
+    - condition: state
+      entity_id: input_boolean.dining_room_away_temperature_adjustment
+      state: "off"
+    - condition: template
+      value_template: >-
+        {{ trigger.to_state.attributes.temperature is number
+           and 50 <= trigger.to_state.attributes.temperature <= 90 }}
+  actions:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.dining_room_set_temperature
+      data:
+        value: "{{ trigger.to_state.attributes.temperature }}"
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.dining_room_set_temperature_initialized
+  mode: restart
+
+- id: dining_room_initialize_set_temperature
+  alias: "HVAC: Initialize Dining Room Set Temperature"
+  description: "On first startup, initializes Set Temperature from the current Nest setpoint."
+  triggers:
+    - trigger: homeassistant
+      event: start
+    - trigger: state
+      entity_id: climate.dining_room
+      to: heat
+  conditions:
+    - condition: state
+      entity_id: input_boolean.dining_room_set_temperature_initialized
+      state: "off"
+    - condition: state
+      entity_id: climate.dining_room
+      state: heat
+  actions:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.dining_room_set_temperature
+      data:
+        value: "{{ state_attr('climate.dining_room', 'temperature') }}"
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.dining_room_set_temperature_initialized
   mode: single
 
 - id: doorbell_physical_ring_trigger
@@ -261,12 +342,15 @@
 
 - id: christmas_lights_seasonal_schedule
   alias: "Christmas Lights: Sunset On, 11 PM Off"
-  description: "Runs Oct 1 through Jan 1 (inclusive). Uses #ff6e54 from Oct 1-Nov 30, then white through Jan 1."
+  description: "Runs Oct 1 through Jan 1 (inclusive). Halloween shows Halloween Orange, Christmas shows white, and Default stays off."
   triggers:
     - trigger: sun
       event: sunset
       offset: "-00:30:00"
       id: sunset_on
+    - trigger: state
+      entity_id: input_select.house_theme
+      id: theme_changed
     - trigger: time
       at: "23:00:00"
       id: night_off
@@ -280,48 +364,75 @@
             - condition: trigger
               id: sunset_on
           sequence:
-            - repeat:
-                count: 2
-                sequence:
-                  - action: esphome.esp32_bluetooth_proxy_2df374_send_command
-                    data:
-                      payload: [170, 2, 1, 1, 174]
-                  - delay: "00:00:02"
             - choose:
                 - conditions:
-                    - condition: template
-                      value_template: "{{ now().month in [10, 11] }}"
+                    - condition: state
+                      entity_id: input_select.house_theme
+                      state: Halloween
                   sequence:
-                    - repeat:
-                        count: 2
-                        sequence:
-                          - action: esphome.esp32_bluetooth_proxy_2df374_send_command
-                            data:
-                              payload: [170, 3, 7, 1, 0, 11, 2, 158, 187]
-                          - delay: "00:00:02"
+                    - action: light.turn_on
+                      target:
+                        entity_id: light.christmas_light
+                      data:
+                        hs_color: [11, 100]
+                        brightness_pct: 100
+                - conditions:
+                    - condition: state
+                      entity_id: input_select.house_theme
+                      state: Christmas
+                  sequence:
+                    - action: light.turn_on
+                      target:
+                        entity_id: light.christmas_light
+                      data:
+                        hs_color: [0, 0]
+                        brightness_pct: 100
               default:
-                - repeat:
-                    count: 2
-                    sequence:
-                      - action: esphome.esp32_bluetooth_proxy_2df374_send_command
-                        data:
-                          payload: [170, 3, 7, 1, 0, 0, 0, 0, 187]
-                      - delay: "00:00:02"
-            - delay: "00:00:02" # Let the controller process the last color command before power-on
-            - action: light.turn_on
-              target:
-                entity_id: light.christmas_light
+                - action: light.turn_off
+                  target:
+                    entity_id: light.christmas_light
+        - conditions:
+            - condition: trigger
+              id: theme_changed
+            - condition: state
+              entity_id: light.christmas_light
+              state: "on"
+          sequence:
+            - choose:
+                - conditions:
+                    - condition: state
+                      entity_id: input_select.house_theme
+                      state: Default
+                  sequence:
+                    - action: light.turn_off
+                      target:
+                        entity_id: light.christmas_light
+                - conditions:
+                    - condition: state
+                      entity_id: input_select.house_theme
+                      state: Halloween
+                  sequence:
+                    - action: light.turn_on
+                      target:
+                        entity_id: light.christmas_light
+                      data:
+                        hs_color: [11, 100]
+                        brightness_pct: 100
+                - conditions:
+                    - condition: state
+                      entity_id: input_select.house_theme
+                      state: Christmas
+                  sequence:
+                    - action: light.turn_on
+                      target:
+                        entity_id: light.christmas_light
+                      data:
+                        hs_color: [0, 0]
+                        brightness_pct: 100
         - conditions:
             - condition: trigger
               id: night_off
           sequence:
-            - repeat:
-                count: 2
-                sequence:
-                  - action: esphome.esp32_bluetooth_proxy_2df374_send_command
-                    data:
-                      payload: [170, 2, 1, 0, 173]
-                  - delay: "00:00:02"
             - action: light.turn_off
               target:
                 entity_id: light.christmas_light
