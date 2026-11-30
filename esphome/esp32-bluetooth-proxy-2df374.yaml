@@ -52,6 +52,141 @@ api:
         - delay: 500ms
         - ble_client.disconnect: c9_lights
 
+    - service: set_music_mode
+      variables:
+        mode: int
+        automatic: bool
+        sensitivity: int
+      then:
+        - ble_client.connect: c9_lights
+        - wait_until:
+            condition:
+              lambda: return id(c9_lights).connected();
+            timeout: 10s
+        - lambda: |-
+            int selected_mode = mode;
+            int level = sensitivity;
+            if (selected_mode < 1) selected_mode = 1;
+            if (selected_mode > 4) selected_mode = 4;
+            if (level < 0) level = 0;
+            if (level > 100) level = 100;
+            const uint8_t mode_auto = static_cast<uint8_t>((selected_mode << 4) | (automatic ? 1 : 0));
+            const uint8_t bytes[] = {
+              0xAA, 0x03, 0x09, 0x03, mode_auto,
+              static_cast<uint8_t>(level),
+              0x03, 0xE8, 0x00, 0x00, 0x03, 0xE8, 0xBB
+            };
+            esp_err_t err = esp_ble_gattc_write_char(
+              id(c9_lights).get_gattc_if(), id(c9_lights).get_conn_id(), 0x0009,
+              sizeof(bytes), const_cast<uint8_t *>(bytes), ESP_GATT_WRITE_TYPE_NO_RSP,
+              ESP_GATT_AUTH_REQ_NONE);
+            ESP_LOGI("hello_fairy", "Music mode write returned: %s", esp_err_to_name(err));
+        - delay: 500ms
+        - ble_client.disconnect: c9_lights
+
+    - service: set_scene_effect
+      variables:
+        effect: int
+        brightness: int
+        speed: int
+      then:
+        - ble_client.connect: c9_lights
+        - wait_until:
+            condition:
+              lambda: return id(c9_lights).connected();
+            timeout: 10s
+        - lambda: |-
+            int selected_effect = effect;
+            int level = brightness;
+            int rate = speed;
+            if (selected_effect < 1) selected_effect = 1;
+            if (selected_effect > 58) selected_effect = 58;
+            if (level < 0) level = 0;
+            if (level > 1000) level = 1000;
+            if (rate < 0) rate = 0;
+            if (rate > 100) rate = 100;
+            std::vector<uint8_t> bytes{
+              0xAA, 0x03, 0x07, 0x02,
+              static_cast<uint8_t>(selected_effect),
+              static_cast<uint8_t>((level >> 8) & 0xFF), static_cast<uint8_t>(level & 0xFF),
+              0x00, static_cast<uint8_t>(rate), 0x00, 0xFF
+            };
+            uint8_t checksum = 0;
+            for (uint8_t value : bytes) checksum = static_cast<uint8_t>(checksum + value);
+            bytes.push_back(checksum);
+            esp_err_t err = esp_ble_gattc_write_char(
+              id(c9_lights).get_gattc_if(), id(c9_lights).get_conn_id(), 0x0009,
+              bytes.size(), bytes.data(), ESP_GATT_WRITE_TYPE_NO_RSP, ESP_GATT_AUTH_REQ_NONE);
+            ESP_LOGI("hello_fairy", "Scene effect write returned: %s", esp_err_to_name(err));
+        - delay: 500ms
+        - ble_client.disconnect: c9_lights
+
+    - service: set_scene_brightness
+      variables:
+        brightness: int
+      then:
+        - ble_client.connect: c9_lights
+        - wait_until:
+            condition:
+              lambda: return id(c9_lights).connected();
+            timeout: 10s
+        - lambda: |-
+            int level = brightness;
+            if (level < 0) level = 0;
+            if (level > 100) level = 100;
+            const uint8_t bytes[] = {0xAA, 0x12, 0x01, static_cast<uint8_t>(level), 0xBB};
+            esp_err_t err = esp_ble_gattc_write_char(
+              id(c9_lights).get_gattc_if(), id(c9_lights).get_conn_id(), 0x0009,
+              sizeof(bytes), const_cast<uint8_t *>(bytes), ESP_GATT_WRITE_TYPE_NO_RSP,
+              ESP_GATT_AUTH_REQ_NONE);
+            ESP_LOGI("hello_fairy", "Scene brightness write returned: %s", esp_err_to_name(err));
+        - delay: 500ms
+        - ble_client.disconnect: c9_lights
+
+    - service: set_scene_speed
+      variables:
+        speed: int
+      then:
+        - ble_client.connect: c9_lights
+        - wait_until:
+            condition:
+              lambda: return id(c9_lights).connected();
+            timeout: 10s
+        - lambda: |-
+            int rate = speed;
+            if (rate < 0) rate = 0;
+            if (rate > 100) rate = 100;
+            const uint8_t prefix[] = {0xAA, 0x0C, 0x01, static_cast<uint8_t>(rate)};
+            uint8_t checksum = 0;
+            for (uint8_t value : prefix) checksum = static_cast<uint8_t>(checksum + value);
+            const uint8_t bytes[] = {prefix[0], prefix[1], prefix[2], prefix[3], checksum};
+            esp_err_t err = esp_ble_gattc_write_char(
+              id(c9_lights).get_gattc_if(), id(c9_lights).get_conn_id(), 0x0009,
+              sizeof(bytes), const_cast<uint8_t *>(bytes), ESP_GATT_WRITE_TYPE_NO_RSP,
+              ESP_GATT_AUTH_REQ_NONE);
+            ESP_LOGI("hello_fairy", "Scene speed write returned: %s", esp_err_to_name(err));
+        - delay: 500ms
+        - ble_client.disconnect: c9_lights
+
+    - service: set_scene_paused
+      variables:
+        paused: bool
+      then:
+        - ble_client.connect: c9_lights
+        - wait_until:
+            condition:
+              lambda: return id(c9_lights).connected();
+            timeout: 10s
+        - lambda: |-
+            const uint8_t bytes[] = {0xAA, 0x11, 0x01, static_cast<uint8_t>(paused ? 0x01 : 0x00), 0xBB};
+            esp_err_t err = esp_ble_gattc_write_char(
+              id(c9_lights).get_gattc_if(), id(c9_lights).get_conn_id(), 0x0009,
+              sizeof(bytes), const_cast<uint8_t *>(bytes), ESP_GATT_WRITE_TYPE_NO_RSP,
+              ESP_GATT_AUTH_REQ_NONE);
+            ESP_LOGI("hello_fairy", "Scene pause write returned: %s", esp_err_to_name(err));
+        - delay: 500ms
+        - ble_client.disconnect: c9_lights
+
     - service: set_light_power
       variables:
         power: bool
