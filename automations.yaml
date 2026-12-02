@@ -545,3 +545,155 @@
               target:
                 entity_id: switch.tp_link_smart_plug_045c_christmas_lights_2
   mode: single
+
+- id: "1796168008091"
+  alias: Hooch - Consolidated outage and recovery email
+  description: >-
+    Send one email after a sustained Hooch service or UPS outage and one after
+    sustained recovery.
+  triggers:
+    - trigger: template
+      id: outage
+      value_template: >-
+        {{ (expand([
+          'sensor.hooch_gluetun_and_flaresolverr_status',
+          'sensor.hooch_host_ping_status',
+          'sensor.hooch_media_drive_mount_status',
+          'sensor.hooch_plex_api_status',
+          'sensor.hooch_prowlarr_status',
+          'sensor.hooch_qbittorrent_web_ui_status',
+          'sensor.hooch_radarr_status',
+          'sensor.hooch_restic_backup_status',
+          'sensor.hooch_scrypted_web_ui_status',
+          'sensor.hooch_sonarr_status'
+        ]) | selectattr('state', 'eq', 'down') | list | count > 0) or
+        (states('sensor.basement_hoochups_status_data').split(' ')[0] not in
+        ['OL', 'unknown', 'unavailable', '']) }}
+    - trigger: template
+      id: recovery
+      value_template: >-
+        {{ expand([
+          'sensor.hooch_gluetun_and_flaresolverr_status',
+          'sensor.hooch_host_ping_status',
+          'sensor.hooch_media_drive_mount_status',
+          'sensor.hooch_plex_api_status',
+          'sensor.hooch_prowlarr_status',
+          'sensor.hooch_qbittorrent_web_ui_status',
+          'sensor.hooch_radarr_status',
+          'sensor.hooch_restic_backup_status',
+          'sensor.hooch_scrypted_web_ui_status',
+          'sensor.hooch_sonarr_status'
+        ]) | count == 10 and expand([
+          'sensor.hooch_gluetun_and_flaresolverr_status',
+          'sensor.hooch_host_ping_status',
+          'sensor.hooch_media_drive_mount_status',
+          'sensor.hooch_plex_api_status',
+          'sensor.hooch_prowlarr_status',
+          'sensor.hooch_qbittorrent_web_ui_status',
+          'sensor.hooch_radarr_status',
+          'sensor.hooch_restic_backup_status',
+          'sensor.hooch_scrypted_web_ui_status',
+          'sensor.hooch_sonarr_status'
+        ]) | selectattr('state', 'ne', 'up') | list | count == 0 and
+        is_state('sensor.basement_hoochups_status_data', 'OL') }}
+  actions:
+    - delay:
+        hours: 0
+        minutes: 2
+        seconds: 0
+        milliseconds: 0
+    - choose:
+        - conditions:
+            - condition: template
+              value_template: >-
+                {{ trigger.id == 'outage'
+                   and is_state('input_boolean.hooch_incident_active', 'off')
+                   and (
+                     expand([
+                       'sensor.hooch_gluetun_and_flaresolverr_status',
+                       'sensor.hooch_host_ping_status',
+                       'sensor.hooch_media_drive_mount_status',
+                       'sensor.hooch_plex_api_status',
+                       'sensor.hooch_prowlarr_status',
+                       'sensor.hooch_qbittorrent_web_ui_status',
+                       'sensor.hooch_radarr_status',
+                       'sensor.hooch_restic_backup_status',
+                       'sensor.hooch_scrypted_web_ui_status',
+                       'sensor.hooch_sonarr_status'
+                     ]) | selectattr('state', 'eq', 'down') | list | count > 0
+                     or states('sensor.basement_hoochups_status_data').split(' ')[0]
+                        not in ['OL', 'unknown', 'unavailable', '']
+                   ) }}
+          sequence:
+            - action: notify.send_message
+              target:
+                entity_id: notify.hooch_alerts_matt_crandell
+              data:
+                title: Hooch service or UPS incident
+                message: >-
+                  {% set down = expand([
+                    'sensor.hooch_gluetun_and_flaresolverr_status',
+                    'sensor.hooch_host_ping_status',
+                    'sensor.hooch_media_drive_mount_status',
+                    'sensor.hooch_plex_api_status',
+                    'sensor.hooch_prowlarr_status',
+                    'sensor.hooch_qbittorrent_web_ui_status',
+                    'sensor.hooch_radarr_status',
+                    'sensor.hooch_restic_backup_status',
+                    'sensor.hooch_scrypted_web_ui_status',
+                    'sensor.hooch_sonarr_status'
+                  ]) | selectattr('state', 'eq', 'down') | map(attribute='name') | list %}
+                  {% set ups_state = states('sensor.basement_hoochups_status_data') %}
+                  Hooch incident sustained for at least 2 minutes.
+                  {% if down | count > 0 %}
+                  Affected monitors: {{ down | join(', ') }}.
+                  {% endif %}
+                  {% if ups_state.split(' ')[0] not in ['OL', 'unknown', 'unavailable', ''] %}
+                  UPS status: {{ ups_state }}.
+                  {% endif %}
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.hooch_incident_active
+        - conditions:
+            - condition: template
+              value_template: >-
+                {{ trigger.id == 'recovery'
+                   and is_state('input_boolean.hooch_incident_active', 'on')
+                   and expand([
+                     'sensor.hooch_gluetun_and_flaresolverr_status',
+                     'sensor.hooch_host_ping_status',
+                     'sensor.hooch_media_drive_mount_status',
+                     'sensor.hooch_plex_api_status',
+                     'sensor.hooch_prowlarr_status',
+                     'sensor.hooch_qbittorrent_web_ui_status',
+                     'sensor.hooch_radarr_status',
+                     'sensor.hooch_restic_backup_status',
+                     'sensor.hooch_scrypted_web_ui_status',
+                     'sensor.hooch_sonarr_status'
+                   ]) | count == 10
+                   and expand([
+                     'sensor.hooch_gluetun_and_flaresolverr_status',
+                     'sensor.hooch_host_ping_status',
+                     'sensor.hooch_media_drive_mount_status',
+                     'sensor.hooch_plex_api_status',
+                     'sensor.hooch_prowlarr_status',
+                     'sensor.hooch_qbittorrent_web_ui_status',
+                     'sensor.hooch_radarr_status',
+                     'sensor.hooch_restic_backup_status',
+                     'sensor.hooch_scrypted_web_ui_status',
+                     'sensor.hooch_sonarr_status'
+                   ]) | selectattr('state', 'ne', 'up') | list | count == 0
+                   and is_state('sensor.basement_hoochups_status_data', 'OL') }}
+          sequence:
+            - action: notify.send_message
+              target:
+                entity_id: notify.hooch_alerts_matt_crandell
+              data:
+                title: Hooch services and UPS recovered
+                message: >-
+                  All 10 Hooch monitors are up and the UPS reports online (OL)
+                  continuously for at least 2 minutes.
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.hooch_incident_active
+  mode: restart
