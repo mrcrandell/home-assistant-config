@@ -501,7 +501,7 @@
           sequence:
             - action: homeassistant.turn_on
               target:
-                label_id: conductor_outside_christmas
+                entity_id: switch.tp_link_smart_plug_045c_christmas_lights_1
             - action: switch.turn_on
               target:
                 entity_id: switch.tp_link_smart_plug_045c_christmas_lights_2
@@ -514,7 +514,7 @@
           sequence:
             - action: homeassistant.turn_off
               target:
-                label_id: conductor_outside_christmas
+                entity_id: switch.tp_link_smart_plug_045c_christmas_lights_1
             - action: switch.turn_off
               target:
                 entity_id: switch.tp_link_smart_plug_045c_christmas_lights_2
@@ -530,7 +530,7 @@
           sequence:
             - action: homeassistant.turn_on
               target:
-                label_id: conductor_outside_christmas
+                entity_id: switch.tp_link_smart_plug_045c_christmas_lights_1
             - action: switch.turn_on
               target:
                 entity_id: switch.tp_link_smart_plug_045c_christmas_lights_2
@@ -540,7 +540,7 @@
           sequence:
             - action: homeassistant.turn_off
               target:
-                label_id: conductor_outside_christmas
+                entity_id: switch.tp_link_smart_plug_045c_christmas_lights_1
             - action: switch.turn_off
               target:
                 entity_id: switch.tp_link_smart_plug_045c_christmas_lights_2
