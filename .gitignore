@@ -45,8 +45,9 @@ __pycache__/
 .idea/
 
 # --- HACS & Custom Assets ---
-# Only ignore if you want to re-install via HACS on a new machine
-# Many devs PREFER to track these so they have a total code snapshot
+# HACS is installed/updated independently; keep its runtime files out of Git.
+/custom_components/hacs/
+# Other custom integrations can be tracked individually when they are not HACS-managed.
 # www/community/
 # custom_components/
 
