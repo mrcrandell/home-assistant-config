@@ -7,6 +7,28 @@ start_sleep_music:
     data: {}
   alias: Start Sleep Music
   description: ''
+watch_youtube_tv:
+  alias: Watch YouTube TV
+  description: Turn on the living room Apple TV and open YouTube TV.
+  mode: single
+  sequence:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.living_room_tv
+  - wait_template: >-
+      {{ has_value('media_player.living_room_tv')
+         and 'YouTube TV' in (state_attr('media_player.living_room_tv', 'source_list') or []) }}
+    timeout: '00:01:00'
+    continue_on_timeout: false
+  - if:
+    - condition: template
+      value_template: "{{ state_attr('media_player.living_room_tv', 'app_name') != 'YouTube TV' }}"
+    then:
+    - action: media_player.select_source
+      target:
+        entity_id: media_player.living_room_tv
+      data:
+        source: YouTube TV
 light_tester:
   sequence:
   - action: esphome.esp32_bluetooth_proxy_2df374_send_command
