@@ -386,7 +386,7 @@
                       target:
                         entity_id: light.christmas_light
                       data:
-                        hs_color: [0, 0]
+                        hs_color: [0, 100]
                         brightness_pct: 100
               default:
                 - action: light.turn_off
@@ -428,7 +428,7 @@
                       target:
                         entity_id: light.christmas_light
                       data:
-                        hs_color: [0, 0]
+                        hs_color: [0, 100]
                         brightness_pct: 100
         - conditions:
             - condition: trigger
