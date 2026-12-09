@@ -343,7 +343,7 @@
 
 - id: christmas_lights_seasonal_schedule
   alias: "Christmas Lights: Sunset On, 11 PM Off"
-  description: "Runs Oct 1 through Jan 1 (inclusive). Halloween shows Halloween Orange, Christmas shows white, and Default stays off."
+  description: "Runs Oct 1 through Jan 1 (inclusive). Halloween shows Halloween Orange, Christmas alternates red and bright white, and Default stays off."
   triggers:
     - trigger: sun
       event: sunset
@@ -388,6 +388,9 @@
                       data:
                         hs_color: [0, 100]
                         brightness_pct: 100
+                    # Allow the preceding color action to finish and release BLE.
+                    - delay: "00:00:12"
+                    - action: esphome.esp32_bluetooth_proxy_2df374_set_christmas_pattern
               default:
                 - action: light.turn_off
                   target:
@@ -430,6 +433,9 @@
                       data:
                         hs_color: [0, 100]
                         brightness_pct: 100
+                    # Allow the preceding color action to finish and release BLE.
+                    - delay: "00:00:12"
+                    - action: esphome.esp32_bluetooth_proxy_2df374_set_christmas_pattern
         - conditions:
             - condition: trigger
               id: night_off

@@ -158,6 +158,8 @@ This looks like a saturated amber/orange value, not a dedicated warm-white chann
 
 ### Numbered scene effects
 
+See [the complete House capture](HELLO_FAIRY_HOUSE_CAPTURE.md) for all 58 individually captured presets, palette editing, reverse/restore, favorites, and loop configuration captured on 2026-12-08.
+
 The House scene contains 58 numbered effects. Selecting effects 1 through 18, 19, and 58 produced the same frame shape:
 
 ```text
@@ -175,7 +177,25 @@ Effect 58 at speed 99: AA 03 07 02 3A 03 E8 00 63 00 FF 3D
 Effect 2, brightness 500, speed 99: AA 03 07 02 02 01 F4 00 63 00 FF 0F
 ```
 
-These frames do not end in `BB`; preserve the captured trailer bytes. The app also sent `AA 03 04 02 01 03 E8 BB` when opening a scene group and then a 182-byte write beginning `AA A6 B2 00`, containing sequential bytes `01` through `B1` and ending `8B`. Its purpose is unknown. Scene brightness slider movement was observed as `AA 12 01 VV BB` (app display 51% yielded `VV=32`; 100% yielded `64`). Scene speed was `AA 0C 01 VV CC`, with additive checksum; app display 56% yielded `VV=37, CC=EE`, while displayed 100% yielded `VV=63, CC=1A`. Slider display-to-byte rounding is not fully established. Pause and resume were correlated as `AA 11 01 01 BB` and `AA 11 01 00 BB`. The Tree, Fence, Palm, and Window scene families use the same effect frame format in the tested case. DIY was empty; Favorites was empty; Loop was disabled/empty (30-second interval shown). Scene playback through HA has not been validated and may depend on the opaque group initialization write.
+These frames do not end in `BB`; preserve the captured trailer bytes. The app also sent `AA 03 04 02 01 03 E8 BB` when opening a scene group and then a 182-byte write beginning `AA A6 B2 00`, containing sequential bytes `01` through `B1` and ending `8B`. Its purpose is unknown. Scene brightness slider movement was observed as `AA 12 01 VV BB` (app display 51% yielded `VV=32`; 100% yielded `64`). Scene speed was `AA 0C 01 VV CC`, with additive checksum; app display 56% yielded `VV=37, CC=EE`, while displayed 100% yielded `VV=63, CC=1A`. Slider display-to-byte rounding is not fully established. Pause and resume were correlated as `AA 11 01 01 BB` and `AA 11 01 00 BB`.
+
+#### Scene-family comparison (macOS PacketLogger capture, 2026-12-08)
+
+To compare scene families under the same settings, effect 3 was selected in each visual family with brightness 100% and speed 54%. House, Tree, Fence, Palm, and Window all emitted the identical frame:
+
+```text
+AA 03 07 02 03 03 E8 00 36 00 FF D9
+```
+
+The separate calendar-style scene family emitted:
+
+```text
+AA 03 07 02 03 03 E8 00 36 00 05 DF
+```
+
+The frame format and effect number are shared, but the byte before the checksum is `05` for the calendar-style family and `FF` for the five shape families; the checksums consequently differ (`DF` vs `D9`). Therefore the five shape families use the same numbered-effect command and their previews represent different physical layouts, while the calendar-style family is not byte-for-byte equivalent. This comparison confirms only effect 3; it does not establish whether every effect number maps identically across all six families.
+
+The app presents six scene families (House, Tree, Fence, Palm, Window, and a calendar-style pattern page), each with Effects and Favorites. The calendar-style page showed a different, smaller selection of numbered patterns. Its complete effect list was not exhaustively recorded. The More/loop panel offered favorite effects for looping; Favorites were empty and Loop was off at the displayed 30-second interval. Entering the numbered-effect editor showed a strip of individually drawn LEDs and color controls, but no edits were made. DIY was not opened. Scene playback through HA has not been validated and may depend on the opaque group initialization write.
 
 ### Music-reactive controls
 
@@ -222,3 +242,7 @@ The ESPHome `send_command` service already accepts arbitrary byte arrays, so cap
 The vendor's general Hello Fairy app pages advertise preset scenes, DIY effects, segmented/custom colors, and Musical Rhythm with four modes (`Energy`, `Rhythm`, `Roll`, `Spectrum`), sensitivity, and Auto/Manual options. One vendor page says the controller has a built-in microphone. These are app-family capabilities, not verified features of this specific C9 controller or confirmed HA protocol support. Sources: [Hello Fairy app features](https://www.hellofairylighting.com/hello-fairy-app/) and [Hello Fairy how it works](https://hellofairy.com/pages/how-it-works).
 
 For the next HA validation, send a captured scene frame through `send_command` and check whether the controller starts that effect without the app's 182-byte group initialization. If it does not, test the captured initialization sequence first. For a warm-white option, compare any explicit white-temperature control against the neutral-white frame above; no warm-white frame is confirmed yet.
+
+### DIY capture (2026-12-08)
+
+See [DIY commands and settings](HELLO_FAIRY_DIY_CAPTURE.md) for individual bulb addressing, batch gradient writes, modes, animated frames, and the saved red/white alternating pattern. These commands are captured but have not been replay-validated through ESPHome.
