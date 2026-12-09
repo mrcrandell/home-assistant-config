@@ -386,11 +386,8 @@
                       target:
                         entity_id: light.christmas_light
                       data:
-                        hs_color: [0, 100]
+                        effect: "Christmas Red & White"
                         brightness_pct: 100
-                    # Allow the preceding color action to finish and release BLE.
-                    - delay: "00:00:12"
-                    - action: esphome.esp32_bluetooth_proxy_2df374_set_christmas_pattern
               default:
                 - action: light.turn_off
                   target:
@@ -431,11 +428,8 @@
                       target:
                         entity_id: light.christmas_light
                       data:
-                        hs_color: [0, 100]
+                        effect: "Christmas Red & White"
                         brightness_pct: 100
-                    # Allow the preceding color action to finish and release BLE.
-                    - delay: "00:00:12"
-                    - action: esphome.esp32_bluetooth_proxy_2df374_set_christmas_pattern
         - conditions:
             - condition: trigger
               id: night_off
