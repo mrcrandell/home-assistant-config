@@ -1,0 +1,18 @@
+title: Hello Fairy
+views:
+  - title: Front Yard
+    path: front-yard
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Front Yard
+            icon: mdi:string-lights
+          - type: custom:hello-fairy-card
+            entity: light.christmas_light
+            name: Christmas Light
+            theme_entity: input_select.house_theme
+            schedule_entity: automation.christmas_lights_sunset_on_11_pm_off
+            schedule_label: "Off at 11:00 PM"
