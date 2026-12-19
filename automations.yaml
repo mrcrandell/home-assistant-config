@@ -174,74 +174,71 @@
   mode: single
 
 - id: dining_room_heat_temperature_when_everyone_away
-  alias: "HVAC: Adjust Dining Room Heat When Everyone Is Away"
-  description: "Lowers the Nest setpoint 3°F below Set Temperature while everyone is away, then restores Set Temperature when someone returns."
+  alias: "HVAC: Adjust Dining Room Heat for Away and Overnight"
+  description: "Uses a 3°F setback while everyone is away and an hourly overnight schedule while someone is home."
   triggers:
     - trigger: state
       entity_id: input_boolean.is_everyone_away
-      from: "off"
-      to: "on"
-      id: everyone_away
+      to:
+        - "on"
+        - "off"
+    - trigger: time
+      at:
+        - "00:00:00"
+        - "01:00:00"
+        - "02:00:00"
+        - "04:00:00"
+        - "05:00:00"
+        - "06:00:00"
+      id: overnight_schedule
+    - trigger: homeassistant
+      event: start
     - trigger: state
-      entity_id: input_boolean.is_everyone_away
-      from: "on"
-      to: "off"
-      id: someone_home
+      entity_id: climate.dining_room
+      to: heat
+    - trigger: state
+      entity_id: input_boolean.dining_room_set_temperature_initialized
+      to: "on"
   actions:
-    - choose:
-        - conditions:
-            - condition: trigger
-              id: everyone_away
-            - condition: state
-              entity_id: climate.dining_room
-              state: heat
-            - condition: state
-              entity_id: input_boolean.dining_room_set_temperature_initialized
-              state: "on"
-          sequence:
-            - action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.dining_room_away_temperature_adjustment
-            - action: climate.set_temperature
-              target:
-                entity_id: climate.dining_room
-              data:
-                temperature: "{{ states('input_number.dining_room_set_temperature') | float - 3 }}"
-            - wait_template: >-
-                {{ state_attr('climate.dining_room', 'temperature') | float(-999)
-                   == states('input_number.dining_room_set_temperature') | float - 3 }}
-              timeout: "00:00:30"
-              continue_on_timeout: true
-            - action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.dining_room_away_temperature_adjustment
-        - conditions:
-            - condition: trigger
-              id: someone_home
-            - condition: state
-              entity_id: climate.dining_room
-              state: heat
-            - condition: state
-              entity_id: input_boolean.dining_room_set_temperature_initialized
-              state: "on"
-          sequence:
-            - action: input_boolean.turn_on
-              target:
-                entity_id: input_boolean.dining_room_away_temperature_adjustment
-            - action: climate.set_temperature
-              target:
-                entity_id: climate.dining_room
-              data:
-                temperature: "{{ states('input_number.dining_room_set_temperature') | float }}"
-            - wait_template: >-
-                {{ state_attr('climate.dining_room', 'temperature') | float(-999)
-                   == states('input_number.dining_room_set_temperature') | float }}
-              timeout: "00:00:30"
-              continue_on_timeout: true
-            - action: input_boolean.turn_off
-              target:
-                entity_id: input_boolean.dining_room_away_temperature_adjustment
-  mode: restart
+    - condition: state
+      entity_id: climate.dining_room
+      state: heat
+    - condition: state
+      entity_id: input_boolean.dining_room_set_temperature_initialized
+      state: "on"
+    - condition: template
+      value_template: >-
+        {{ is_state('input_boolean.is_everyone_away', 'off')
+           or (is_state('input_boolean.is_everyone_away', 'on')
+               and (trigger is not defined or trigger.id | default('') != 'overnight_schedule')) }}
+    - variables:
+        target_temperature: >-
+          {% set setbacks = {0: 1, 1: 2, 2: 3, 3: 3, 4: 2, 5: 1} %}
+          {% set setback = 3 if is_state('input_boolean.is_everyone_away', 'on')
+             else setbacks.get(now().hour, 0) %}
+          {{ states('input_number.dining_room_set_temperature') | float - setback }}
+    - condition: template
+      value_template: >-
+        {{ state_attr('climate.dining_room', 'temperature') | float(-999)
+           != target_temperature }}
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.dining_room_away_temperature_adjustment
+    - action: climate.set_temperature
+      continue_on_error: true
+      target:
+        entity_id: climate.dining_room
+      data:
+        temperature: "{{ target_temperature }}"
+    - wait_template: >-
+        {{ state_attr('climate.dining_room', 'temperature') | float(-999)
+           == target_temperature }}
+      timeout: "00:00:30"
+      continue_on_timeout: true
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.dining_room_away_temperature_adjustment
+  mode: queued
 
 - id: dining_room_capture_set_temperature
   alias: "HVAC: Remember Dining Room Set Temperature"
