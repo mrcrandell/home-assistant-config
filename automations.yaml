@@ -370,7 +370,7 @@
                   sequence:
                     - action: light.turn_on
                       target:
-                        entity_id: light.christmas_light
+                        entity_id: light.hello_fairy_0016
                       data:
                         hs_color: [11, 100]
                         brightness_pct: 100
@@ -381,19 +381,19 @@
                   sequence:
                     - action: light.turn_on
                       target:
-                        entity_id: light.christmas_light
+                        entity_id: light.hello_fairy_0016
                       data:
                         effect: "Christmas Red & White"
                         brightness_pct: 100
               default:
                 - action: light.turn_off
                   target:
-                    entity_id: light.christmas_light
+                    entity_id: light.hello_fairy_0016
         - conditions:
             - condition: trigger
               id: theme_changed
             - condition: state
-              entity_id: light.christmas_light
+              entity_id: light.hello_fairy_0016
               state: "on"
           sequence:
             - choose:
@@ -404,7 +404,7 @@
                   sequence:
                     - action: light.turn_off
                       target:
-                        entity_id: light.christmas_light
+                        entity_id: light.hello_fairy_0016
                 - conditions:
                     - condition: state
                       entity_id: input_select.house_theme
@@ -412,7 +412,7 @@
                   sequence:
                     - action: light.turn_on
                       target:
-                        entity_id: light.christmas_light
+                        entity_id: light.hello_fairy_0016
                       data:
                         hs_color: [11, 100]
                         brightness_pct: 100
@@ -423,7 +423,7 @@
                   sequence:
                     - action: light.turn_on
                       target:
-                        entity_id: light.christmas_light
+                        entity_id: light.hello_fairy_0016
                       data:
                         effect: "Christmas Red & White"
                         brightness_pct: 100
@@ -433,7 +433,7 @@
           sequence:
             - action: light.turn_off
               target:
-                entity_id: light.christmas_light
+                entity_id: light.hello_fairy_0016
   mode: single
 
 - id: conductor_indoor_christmas_schedule
